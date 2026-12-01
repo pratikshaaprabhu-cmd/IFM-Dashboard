@@ -104,7 +104,8 @@ def in_period(df, lo, hi, col):
 
 
 def chart(fig):
-    st.plotly_chart(fig, width="stretch", theme=None)
+    # scrollZoom off: the wheel scrolls the page instead of zooming charts (the globe zooms on scroll by default).
+    st.plotly_chart(fig, width="stretch", theme=None, config={"scrollZoom": False})
 
 
 def goto(target):
@@ -124,7 +125,7 @@ page = st.sidebar.radio("Navigate", list(PAGES), key="page", label_visibility="c
 # ---- Header: page title and analysis period ----
 first_year = int(data["DEXJPUS"]["date"].dt.year.min())
 last_year = int(data["DEXJPUS"]["date"].dt.year.max())
-head, ctrl = st.columns([1.7, 1], vertical_alignment="bottom")
+head, ctrl = ui.split("head", [1.7, 1], gap="small", vertical_alignment="bottom")
 with head:
     ui.page_header(page, PAGES[page][2])
 with ctrl:
@@ -157,7 +158,7 @@ if page == "Overview":
         change = (now / prev - 1) * 100
         yoy_chip = ui.chip(f"{abs(change):.2f}% vs 12M earlier", ui.sign(change))
 
-    left, right = st.columns([2.1, 1], gap="medium")
+    left, right = ui.split("top", [2.1, 1])
     with left:
         with ui.card("hero"):
             h1, h2 = st.columns([1.25, 1], vertical_alignment="center")
@@ -227,7 +228,7 @@ if page == "Overview":
                         f'<div class="tx-val {tone}">{pattern.format(last["value"])}</div></div>')
         ui.html("".join(rows))
 
-    g, n = st.columns([1, 1.5], gap="medium")
+    g, n = ui.split("mid", [1, 1.5])
     with g, ui.hud("globe"):
         ui.hud_title("US ⇄ Japan corridor", "日米金利")
         chart(globe_chart(f"US {fmt(us_v, '{:.2f}%')}", f"JP {fmt(jp_v, '{:.2f}%')}"))
@@ -270,7 +271,7 @@ if page == "Overview":
 elif page == "PPP & Currency Misalignment":
     base_year = int(ppp_all["year"].iloc[0]) if not ppp_all.empty else None
     st.caption(f"Base year: {base_year}. S(0) is the year-end JPY per USD in {base_year}; both price indices equal 100 in {base_year}. Misalignment is zero in the base year by construction.")
-    k1, k2, k3, k4 = st.columns(4)
+    k1, k2, k3, k4 = ui.grid("ppp", 4)
     with k4, ui.card("tolerance"):
         tol = st.slider("Classification tolerance (%)", 0.0, 10.0, 2.0, 0.5)
     valid = ppp.dropna(subset=["misalignment_pct"]) if not ppp.empty else ppp
@@ -321,7 +322,7 @@ elif page == "Interest Rate Parity":
         last = valid.iloc[-1] if not valid.empty else None
         cip_valid = irp.dropna(subset=["cip_forward"])
         cl = cip_valid.iloc[-1] if not cip_valid.empty else None
-        x1, x2, x3 = st.columns(3)
+        x1, x2, x3 = ui.grid("irp", 3)
         with x1:
             ui.kpi("Latest rate differential (US − JP)", fmt(last["rate_diff_pp"] if last is not None else None, "{:+.2f} pp"),
                    f"Month {last['date'].strftime('%Y-%m') if last is not None else 'n/a'}", kind="Actual")
@@ -331,7 +332,7 @@ elif page == "Interest Rate Parity":
                    kind="Theoretical")
         with x3:
             ui.kpi("Months with both rates and spot", int(irp["rate_diff_pp"].notna().sum()), "Aligned monthly observations")
-        c1, c2 = st.columns(2, gap="medium")
+        c1, c2 = ui.split("irp", 2)
         with c1, ui.card("irp_rates"):
             ui.section("Interest rates (annualised, %)")
             chart(line_chart(irp, "date", ["us_rate_pct", "jp_rate_pct"],
@@ -359,7 +360,7 @@ elif page == "Carry Trade Tracker":
             last = valid.iloc[-1]
             exact = int((valid["future_lag_months"] == 3).sum())
             st.caption(f"Date matching: {exact} of {len(valid)} three-month periods matched exactly to a month three months later. The rest matched a later month because one was missing, which lengthens the holding period beyond 3 months; disclosed, not corrected.")
-            x0, x1, x2, x3 = st.columns(4)
+            x0, x1, x2, x3 = ui.grid("carry", 4)
             with x0, ui.card("notional"):
                 capital = st.number_input("Starting notional (JPY)", min_value=1000, value=1_000_000, step=1000)
             summary = carry_summary(irp, capital)
@@ -402,7 +403,7 @@ elif page == "International Fisher Effect":
         if reg is None:
             st.info("Regression needs at least 3 aligned annual observations in the selected period.")
         else:
-            x1, x2, x3, x4 = st.columns(4)
+            x1, x2, x3, x4 = ui.grid("ife", 4)
             with x1:
                 ui.kpi("Slope β", f"{reg['slope']:.3f}", f"95% CI {reg['slope_ci_low']:.3f} to {reg['slope_ci_high']:.3f}")
             with x2:
@@ -416,7 +417,7 @@ elif page == "International Fisher Effect":
                 st.warning(f"Only {reg['n']} annual observations: limited statistical power and a wide confidence interval.")
             inside = reg["slope_ci_low"] <= 1 <= reg["slope_ci_high"]
             st.write(f"- The 95% CI {'includes' if inside else 'excludes'} the theoretical slope of 1 for this period. This is a descriptive ex-post diagnostic and does not establish causation.")
-        cols = st.columns(2, gap="medium") if len(ife) >= 3 else [st.container()]
+        cols = ui.split("ife", 2) if len(ife) >= 3 else [st.container()]
         with cols[0], ui.card("ife_lines"):
             chart(line_chart(ife, "year", ["nominal_diff_pp", "inflation_diff_pp", "real_diff_pp"],
                              ["Nominal differential", "Inflation differential", "Approx. real differential"],
@@ -443,7 +444,7 @@ elif page == "Data & Methodology":
                 + "</table>")
     ui.section("Data quality report")
     st.caption("Rules: duplicate dates are refused, not silently dropped. Non-numeric values and FRED's '.' marker are counted as missing and never filled or interpolated.")
-    cols = st.columns(4, gap="small")
+    cols = ui.grid("dq", 4)
     for i, (sid, df) in enumerate(data.items()):
         with cols[i % 4], ui.hud(f"dq_{sid}"):
             ui.hud_title(sid)

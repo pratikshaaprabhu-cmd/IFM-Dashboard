@@ -152,6 +152,22 @@ section[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="tr
 [data-testid="stSlider"] label p,[data-testid="stNumberInput"] label p{font:500 12px/1.4 var(--mono);color:var(--muted)}
 [data-testid="stPlotlyChart"]{margin-top:-.2rem}
 
+/* medium widths: split_* columns stack full-width, grid_* columns go two per row, hero header stacks */
+@media (max-width: 1180px){
+ [class*="st-key-split_"]>[data-testid="stLayoutWrapper"]>[data-testid="stHorizontalBlock"]{flex-wrap:wrap}
+ [class*="st-key-split_"]>[data-testid="stLayoutWrapper"]>[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 100%!important;width:100%!important;min-width:100%!important}
+}
+@media (max-width: 1000px){
+ [class*="st-key-grid_"]>[data-testid="stLayoutWrapper"]>[data-testid="stHorizontalBlock"]{flex-wrap:wrap}
+ [class*="st-key-grid_"]>[data-testid="stLayoutWrapper"]>[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 calc(50% - 1rem)!important;min-width:calc(50% - 1rem)!important}
+}
+@media (max-width: 640px){
+ [class*="st-key-grid_"]>[data-testid="stLayoutWrapper"]>[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 100%!important;min-width:100%!important}
+}
+@media (max-width: 900px){
+ [class*="st-key-card_hero"]>[data-testid="stLayoutWrapper"]>[data-testid="stHorizontalBlock"]{flex-wrap:wrap}
+ [class*="st-key-card_hero"]>[data-testid="stLayoutWrapper"]>[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 100%!important;width:100%!important;min-width:100%!important}
+}
 @media (max-width: 760px){
  [data-testid="stMainBlockContainer"],.block-container{padding:3.4rem 1rem 2rem}
  .page-title{font-size:24px}.page-title .jp{display:block;margin:.4rem 0 0}
@@ -179,6 +195,16 @@ def card(key):
 def hud(key):
     """Thin-line HUD panel with corner brackets (reference 2)."""
     return st.container(key=f"hud_{key}")
+
+
+def split(key, spec, gap="medium", **kw):
+    """Side-by-side columns that stack full-width on medium screens (<=1180px)."""
+    return st.container(key=f"split_{key}").columns(spec, gap=gap, **kw)
+
+
+def grid(key, n, gap="small"):
+    """A row of n tiles that wraps to two per row on medium screens (<=1000px)."""
+    return st.container(key=f"grid_{key}").columns(n, gap=gap)
 
 
 def sign(v):
